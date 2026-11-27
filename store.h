@@ -1,75 +1,98 @@
-#ifndef STORE_H
+//Store.h
+/*
+ * Store Inventory and Multi-Batch Pricing System
+ *
+ * Data structures for the shop (products, batches, carts, promotion)
+ * and the basic product and batch functions implemented in store.c.
+ */
+
+#ifndef STORE_H //Save guard rails, to avoid the header run twice
 #define STORE_H
 
-/* Sizes from the assignment: IDs 1-15 chars, names 1-31 chars, lines <= 128 chars. */
-#define ID_LEN    16    /* 15 + '\0' */
-#define NAME_LEN  32    /* 31 + '\0' */
-#define LINE_LEN  256   /* 128 + "\r\n\0" with room to spare */
-#define NO_PRICE  (-1)  /* product has no selling price yet */
+//--- Collection of structs needed (6: 4 linked list) ---
+typedef struct Batch{ //One box of stock from a delivery
+    int id;                 /* batch number: 1, 2, 3, ... (global) */
+    int quantity;           /* units left in this box */
+    int cost;               /* what one unit cost the shop*/
+    struct Batch* next;     /* next (newer) box, or NULL */
+} Batch; //To make a shortcut
 
-/* One batch of stock. Batches of a product form a FIFO queue: head = oldest. */
-typedef struct Batch {
-    int id;              /* global batch ID, never reused */
-    int qty;             /* units left in this batch (> 0 while it is in the list) */
-    int cost;            /* unit cost */
-    struct Batch *next;
-} Batch;
-
-/* One product. The product list is kept sorted by id (strcmp), so every
-   "in ID order" output is just a walk from the head. */
-typedef struct Product {
-    char id[ID_LEN];
-    char name[NAME_LEN]; /* kept exactly, including leading/trailing spaces */
-    int price;           /* NO_PRICE if not set */
-    Batch *head;         /* oldest batch (taken first) */
-    Batch *tail;         /* newest batch (new imports go here); NULL when empty */
-    struct Product *next;
+typedef struct Product{ //One shelf in the shop, e.g. Coffee Beans
+    char id[16];           /* e.g. "P001": max 15 chars + '\0' */
+    char name[32];         /* e.g. "Coffee Beans": max 31 chars + '\0' */
+    int price;              /* selling price, -1 = no price yet */
+    Batch* head;            /* oldest box: sell from here */
+    Batch* tail;            /* newest box: new boxes go here */
+    struct Product* next;   /* next product in ID order, or NULL */
 } Product;
 
-/* The current promotion: if the cart has >= n of a, product b costs p% of its price. */
-typedef struct Promo {
-    int active;          /* 0 = no promotion */
-    char a[ID_LEN];
-    int n;
-    char b[ID_LEN];
-    int p;
-} Promo;
+typedef struct CartItem{ //One line in a basket: "3 × P001" (The items in a cart)
+    char pid[16];           /* product ID */
+    int quantity;           /* total quantity after all ADDs */
+    struct CartItem *next;  /* next item in product ID order */
+} CartItem;
 
-/* Everything SAVE writes and LOAD restores. Carts are NOT in here. */
-typedef struct Store {
-    Product *products;   /* sorted by id */
-    Promo promo;
-    int revenue;         /* accumulated TOTALs */
-    int cogs;            /* accumulated COSTs */
-    int gift_cost;       /* accumulated gift costs */
-    int next_batch_id;   /* starts at 1 */
+typedef struct Cart{ //One customer's basket (The customer cart)
+    char id[16];           /* e.g. "C1" */
+    CartItem *items;       /* first item, or NULL if empty */
+    struct Cart *next;     /* next open cart */
+} Cart;
+
+typedef struct Promo{ //The sale sign: "buy 3+ coffee → mug 80%"
+    int active;             /* 0 = no promotion yet, 1 = set */
+    char a[16];             /* product A */
+    int n;                  /* minimum quantity of A */
+    char b[16];             /* product B (the discounted one) */
+    int p;                  /* percent of B's price */
+} Promo; //The promotion: if qty of A >= n, B costs p% 
+
+typedef struct Store{ //The whole shop
+    Product *products;      /* first product (sorted by ID) */
+    Cart *carts;            /* first open cart */
+    Promo promo;            /* the current promotion */
+    int revenue;            /* total money from sales */
+    int cogs;               /* total cost of sold goods */
+    int gift_cost;          /* total cost of gifts */
+    int next_batch_id;      /* ID for the next imported batch, starts at 1 */
 } Store;
 
-/* ---- setup / teardown ---- */
-void store_init(Store *s);                 /* empty store, next_batch_id = 1 */
-void store_free(Store *s);                 /* free all products and batches, then store_init */
+//--- Collection of Functions (7) ---
+//1. 
+// Open a brand-new, empty shop. 
+// No products, no money, the first box will be batch #1.
+void store_init(Store *s); 
 
-/* ---- products ---- */
-Product *find_product(const Store *s, const char *pid);
-/* Return the product with this id, creating it (no price, no stock) in sorted
-   position if it does not exist yet. */
+//2. 
+// "Do we sell P001?" 
+// Looks through the catalog and gives you that product,
+// or "no such product" (NULL).
+Product *find_product(Store *s, const char *pid);
+
+// 3. 
+// "Put this delivery on the right shelf." 
+// If the product is already in the catalog, use it. 
+// If not, create a new catalog entry (with no price yet) in the right alphabetical spot.
 Product *get_or_create_product(Store *s, const char *pid, const char *name);
 
-/* ---- batches ---- */
-void add_batch(Product *p, int batch_id, int qty, int cost);   /* append at tail */
-/* Take qty units FIFO (caller has checked stock). Frees every batch that
-   reaches 0 immediately. Returns the total cost of the units taken. */
-int take_fifo(Product *p, int qty);
-int product_stock(const Product *p);       /* sum of qty over batches */
-int product_value(const Product *p);       /* sum of qty * cost over batches */
+// 4. 
+// A new box arrives: 
+// Put it at the back of that product's queue of boxes.
+void add_batch(Product *p, int id, int qty, int cost);
 
-/* ---- helpers ---- */
-void strip_newline(char *line);            /* remove trailing '\n' and '\r' only */
+//5. 
+// "How many units do we have in total?" 
+// Adds up all the boxes.
+int product_stock(const Product *p);
 
-/* ---- commands (each prints its own output line(s)) ---- */
-void cmd_import(Store *s, const char *filename);
-void cmd_price(Store *s, const char *pid, int price);
-void cmd_query(const Store *s, const char *pid);
-void cmd_report(const Store *s);
+//6. 
+// The oldest box is empty: 
+// throw it away (free) so the next box becomes the front.
+void remove_first_batch(Product *p);	
+
+//7. 
+//Close the shop: 
+// throw away everything (free all memory).
+void store_free(Store *s);
+
 
 #endif
