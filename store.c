@@ -7,7 +7,7 @@
 #include <string.h> //for strcmp, strcpy
 #include "store.h"
 
-//--- Collection of Functions (7) ---
+//--- Collection of Basic Functions (7) ---
 //1. 
 // Open a brand-new, empty shop. 
 // No products, no money, the first box will be batch #1.
@@ -152,3 +152,49 @@ void store_free(Store *s){
     /* TODO: free carts */
 }
 
+//--- Collection of Commands () ---
+//1. IMPORT <file>
+//Import:
+// * Imports a stock file and creates products as needed.
+// * New products have no price yet. 
+void import_file(Store *s, const char *filename){
+    FILE *fp = fopen(filename, "r");
+    if (fp == NULL){
+        printf("ERR FILE_OPEN\n");     // the error from Section 3.2
+        return;                      // nothing changed: good
+    }
+
+    char line[256];
+    int count = 0;
+    while (fgets(line, sizeof line, fp) != NULL){
+        line[strcspn(line, "\r\n")] = '\0';
+
+        char *p1 = strstr(line, "###");   // end of the product ID
+        char *p2 = strstr(line, "@@@");   // end of the name
+        char *p3 = strstr(line, "&&&");   // end of the quantity
+
+        // 1. copy the ID: from line[0] up to p1
+        char pid[16];
+        int len = p1 - line;              // how many characters
+        strncpy(pid, line, len);
+        pid[len] = '\0';
+
+        // 2. copy the name: from p1 + 3 up to p2  (keep spaces!)
+        char name[32];
+        int nlen = p2 - (p1 + 3);
+        strncpy(pid, p1+3, nlen);
+        name[nlen] = '\0';                         
+
+        // 3. numbers: quantity starts at p2 + 3, cost at p3 + 3
+        int qty  = atoi(p2 + 3);
+        int cost = atoi(p3 + 3);
+
+        // 4. put it on the shelf
+        Product *p = get_or_create_product(s, pid, name);
+        add_batch(p, s->next_batch_id, qty, cost);
+        s->next_batch_id++;   // next batch gets the next ID
+        count++;
+    }
+    fclose(fp);
+    printf("OK IMPORT %d\n", count);
+}

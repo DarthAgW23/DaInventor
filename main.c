@@ -21,6 +21,10 @@ int main(void) {
         if (strcmp(cmd, "QUIT") == 0) {
             printf("BYE\n");
             break;
+        } else if (strcmp(cmd, "IMPORT") == 0) {
+            char file[129];
+            sscanf(line, "%*s %128s", file);   /* %*s skips the word "IMPORT" */
+            import_file(&s, file);
         }
         /* Monday: else if (strcmp(cmd, "IMPORT") == 0) { ... } */
     }
