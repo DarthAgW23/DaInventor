@@ -101,5 +101,15 @@ void store_free(Store *s);
 // * New products have no price yet. 
 void import_file(Store *s, const char *filename);
 
+//2. PRICE <pid> <price>
+// Sets or updates the selling price of a product. 
+void set_price(Store *s, const char *pid, int price);
 
+//3. QUERY <pid>
+// Shows the price, stock and batches of a product.
+void query_product(Store *s, const char *pid);
+
+//4. REPORT
+// Shows the stock value and the accumulated profit and loss. 
+void print_report(Store *s);
 #endif

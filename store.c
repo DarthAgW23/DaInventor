@@ -182,7 +182,7 @@ void import_file(Store *s, const char *filename){
         // 2. copy the name: from p1 + 3 up to p2  (keep spaces!)
         char name[32];
         int nlen = p2 - (p1 + 3);
-        strncpy(pid, p1+3, nlen);
+        strncpy(name, p1+3, nlen);
         name[nlen] = '\0';                         
 
         // 3. numbers: quantity starts at p2 + 3, cost at p3 + 3
@@ -197,4 +197,63 @@ void import_file(Store *s, const char *filename){
     }
     fclose(fp);
     printf("OK IMPORT %d\n", count);
+}
+
+//2. PRICE <pid> <price>
+// Sets or updates the selling price of a product. 
+void set_price(Store *s, const char *pid, int price){
+    Product *p = find_product(s, pid);
+    if (p == NULL){
+        printf("ERR NO_PRODUCT\n");
+        return;
+    } 
+    p->price = price;
+    printf("OK PRICE %s %d\n", pid, price);
+}
+
+//3. QUERY <pid>
+// Shows the price, stock and batches of a product.
+void query_product(Store *s, const char *pid){
+    Product *p = find_product(s, pid);
+    if (p == NULL){
+        printf("ERR NO_PRODUCT\n"); 
+        return;        
+    }
+
+    printf("QUERY %s %s price=", p->id, p->name);
+    if (p->price == -1) printf("none");
+    else                printf("%d", p->price);
+    printf(" stock=%d\n", product_stock(p));
+
+    Batch *b = p->head;
+    while (b != NULL){
+        printf("  #%d qty=%d cost=%d\n", b->id, b->quantity, b->cost);   // "  #1 qty=2 cost=100\n"
+        b = b->next;
+    }
+}
+
+//4. REPORT
+// Shows the stock value and the accumulated profit and loss. 
+void print_report(Store *s){
+    printf("REPORT\n");
+
+    Product *p = s->products;
+    while (p != NULL){
+        int stock = product_stock(p);
+        if (stock > 0){
+            int value = 0;
+            Batch *b = p->head;
+            while (b != NULL){
+                value += b->quantity * b->cost;                 // quantity × cost of this box
+                b = b->next;
+            }
+            printf("  %s stock=%d value=%d\n", p->id, stock, value); // "  P001 stock=6 value=680\n"
+        }
+        p = p->next;
+    }
+
+    printf("REVENUE %d\n", s->revenue);
+    printf("COGS %d\n", s->cogs);
+    printf("GIFTCOST %d\n", s->gift_cost);
+    printf("PROFIT %d\n", s->revenue);               // calculate it
 }

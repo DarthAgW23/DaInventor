@@ -25,8 +25,19 @@ int main(void) {
             char file[129];
             sscanf(line, "%*s %128s", file);   /* %*s skips the word "IMPORT" */
             import_file(&s, file);
+        } else if (strcmp(cmd, "PRICE") == 0) {
+            char pid[16];
+            int price;
+            sscanf(line, "%*s %15s %d", pid, &price);
+            set_price(&s, pid, price); //Set the price
+        } else if (strcmp(cmd, "QUERY") == 0) {
+            char pid[16];
+            sscanf(line, "%*s %15s", pid);
+            query_product(&s, pid); //Asking for the product
+        } else if (strcmp(cmd, "REPORT") == 0) {
+            print_report(&s);
         }
-        /* Monday: else if (strcmp(cmd, "IMPORT") == 0) { ... } */
+        
     }
 
     store_free(&s);       // free all memory
