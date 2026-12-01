@@ -255,5 +255,5 @@ void print_report(Store *s){
     printf("REVENUE %d\n", s->revenue);
     printf("COGS %d\n", s->cogs);
     printf("GIFTCOST %d\n", s->gift_cost);
-    printf("PROFIT %d\n", s->revenue);               // calculate it
+    printf("PROFIT %d\n", s->revenue - s->cogs - s->gift_cost); // calculate it
 }

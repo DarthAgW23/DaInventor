@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "store.h"
+#include "cart.h"
 
 int main(void) {
     Store s;              // the whole shop
@@ -36,10 +37,20 @@ int main(void) {
             query_product(&s, pid); //Asking for the product
         } else if (strcmp(cmd, "REPORT") == 0) {
             print_report(&s);
+        } else if (strcmp(cmd, "CART") == 0) {
+            char cid[16];
+            sscanf(line, "%*s %15s", cid);
+            cmd_cart(&s, cid);
+        } else if (strcmp(cmd, "ADD") == 0) {
+            char cid[16], pid[16];
+            int qty;
+            sscanf(line, "%*s %15s %15s %d", cid, pid, &qty);
+            cmd_add(&s, cid, pid, qty);
         }
         
     }
-
+    
+    free_all_carts(&s);   // close every open cart
     store_free(&s);       // free all memory
     return 0;             // must return 0
 }
