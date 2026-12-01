@@ -56,7 +56,7 @@ typedef struct Store{ //The whole shop
     int next_batch_id;      /* ID for the next imported batch, starts at 1 */
 } Store;
 
-//--- Collection of Basic Functions (7) ---
+//--- Collection of Basic Functions (8) ---
 //1. 
 // Open a brand-new, empty shop. 
 // No products, no money, the first box will be batch #1.
@@ -93,6 +93,11 @@ void remove_first_batch(Product *p);
 //Close the shop: 
 // throw away everything (free all memory).
 void store_free(Store *s);
+
+//8.
+// Sell qty units, oldest box first (FIFO).
+// Empty boxes are freed right away. Returns the total cost taken.
+int take_stock(Product *p, int qty);
 
 //--- Collection of Commands () ---
 //1. IMPORT <file>

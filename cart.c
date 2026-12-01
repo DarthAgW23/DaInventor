@@ -10,6 +10,7 @@
 #include "cart.h"
 
 //--- Helpers ---
+//1.
 // "Is cart C1 open?"
 // Looks through the open carts and gives you that cart, or NULL.
 Cart *find_cart(Store *s, const char *cid){
@@ -23,6 +24,7 @@ Cart *find_cart(Store *s, const char *cid){
     return NULL;                         //missing or already closed
 }
 
+//2.
 // Close every open cart: free each cart's items, then the cart itself.
 // Same shape as store_free (inner list first, then the outer node).
 void free_all_carts(Store *s){
@@ -41,6 +43,28 @@ void free_all_carts(Store *s){
         c = next_cart;
     }
     s->carts = NULL;                     //no open carts left
+}
+
+//3.
+// Close a cart: unlink it from s->carts, then free its items and the cart.
+void remove_cart(Store *s, Cart *target){
+    if (s->carts == target){              // Case A: it is the first cart
+        s->carts = target->next;
+    } else {                              // Case B: find the cart before it
+        Cart *prev = s->carts;
+        while (prev->next != target) prev = prev->next;
+        prev->next = target->next;           // jump over target
+    }
+   
+    //Free the cart
+    CartItem *it = target->items;          // start at target's first item
+    while (it != NULL){
+        CartItem *next_item = it->next;    // save next BEFORE freeing it
+        free(it);
+        it = next_item;
+    }
+
+    free(target);
 }
 
 //--- Commands ---
@@ -104,5 +128,63 @@ void cmd_add(Store *s, const char *cid, const char *pid, int qty){
     }
 
     printf("OK ADD %s %s %d\n", cid, pid, qty);   //new item: total == qty
+}
+
+//CHECKOUT <cid>
+//Check -> price -> FIFO -> gifts -> totals; always closes the cart.
+// Checks out as described in Section 3. 
+// An existing cart is closed whether checkout succeeds or fails.
+void cmd_checkout(Store *s, const char *cid){
+    Cart *c = find_cart(s, cid);
+    if (c == NULL){ printf("ERR NO_CART\n"); return; }
+    CartItem *it;
+
+    /* 1. CHECK: nothing changes yet. First error: print, close cart, stop */
+    for (it = c->items; it != NULL; it = it->next){
+        Product *p = find_product(s, it->pid);
+        if (p->price == -1){ printf("ERR NO_PRICE\n"); 
+            remove_cart(s, c); 
+            return; 
+        }
+        
+        if (product_stock(p) < it->quantity){ 
+            printf("ERR INSUFFICIENT %s\n", it->pid); 
+            remove_cart(s, c); 
+            return; 
+        }
+    }
+
+    /* 2. PRICE: print the receipt lines, add up TOTAL */
+    printf("RECEIPT %s\n", cid);
+    int total = 0;
+    for (it = c->items; it != NULL; it = it->next){
+        Product *p = find_product(s, it->pid);
+        int P = 100;                                        /* Step 3: PROMO changes this */
+        int subtotal = (p->price * it->quantity * P + 50) / 100; /* formula from Section 3.1 */
+        printf("  %s x%d @%d = %d\n", it->pid, it->quantity, p->price, subtotal);
+        total += subtotal;
+    }
+
+    /* 3. TAKE STOCK (FIFO) */
+    int cost = 0;
+    for (it = c->items; it != NULL; it = it->next) {
+        Product *p = find_product(s, it->pid);
+        cost += take_stock(p, it->quantity);
+    }
+
+    /* 4. GIFTS: Step 4. For now none */
+    int gift = 0;
+
+    printf("TOTAL %d\n", total);
+    printf("COST %d\n", cost);
+    printf("GIFT none\n");
+    printf("PROFIT %d\n", total - cost - gift); //Section 3.1, Step 5 Checkout
+
+    /* 5. TOTALS */
+    s->revenue   += total;
+    s->cogs      += cost;
+    s->gift_cost += gift;
+
+    remove_cart(s, c);        /* after this line, c is freed: don't use it */
 }
 

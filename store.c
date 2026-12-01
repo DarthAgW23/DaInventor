@@ -7,7 +7,7 @@
 #include <string.h> //for strcmp, strcpy
 #include "store.h"
 
-//--- Collection of Basic Functions (7) ---
+//--- Collection of Basic Functions (8) ---
 //1. 
 // Open a brand-new, empty shop. 
 // No products, no money, the first box will be batch #1.
@@ -150,6 +150,22 @@ void store_free(Store *s){
     }
     s->products = NULL;                // the list is now empty
     /* TODO: free carts */
+}
+
+//8.
+// Sell qty units, oldest box first (FIFO).
+// Empty boxes are freed right away. Returns the total cost taken.
+int take_stock(Product *p, int qty){
+    int cost = 0;
+    while (qty > 0){
+        Batch *b = p->head;                                   // oldest box
+        int take = (qty < b->quantity) ? qty : b->quantity;       // the smaller of qty and b->quantity
+        cost += take * b->cost;                               // units taken × this box's cost
+        b->quantity -= take;
+        qty -= take;
+        if (b->quantity == 0) remove_first_batch(p);         // empty box: free it NOW (rule 1.1)
+    }
+    return cost;
 }
 
 //--- Collection of Commands () ---
