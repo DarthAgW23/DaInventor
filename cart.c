@@ -67,6 +67,25 @@ void remove_cart(Store *s, Cart *target){
     free(target);
 }
 
+//4.
+// Pick the gift: among products with a price AND stock,
+// the smallest (price - cost of oldest batch) wins; tie -> smallest ID.
+// Returns NULL if no product can be chosen.g->head->quantity
+Product *choose_gift(Store *s){
+    Product *best = NULL;
+    int best_margin = 0;
+    Product *p;
+    for (p = s->products; p != NULL; p = p->next){
+        if (p->price == -1 || p->head == NULL) continue;   /* skip: no price, or no stock */
+        int margin = p->price - p->head->cost;                /* cost of the OLDEST batch */
+        if (best == NULL || margin < best_margin){
+            best = p;
+            best_margin = margin;
+        }
+    }
+    return best;
+}
+
 //--- Commands ---
 //CART <cid>
 // Creates an empty cart. The order of carts does not matter,
@@ -187,13 +206,25 @@ void cmd_checkout(Store *s, const char *cid){
         cost += take_stock(p, it->quantity);
     }
 
-    /* 4. GIFTS: Step 4. For now none */
-    int gift = 0;
-
+   /* 4. GIFTS: TOTAL and COST come first, then gift lines, then PROFIT */
     printf("TOTAL %d\n", total);
     printf("COST %d\n", cost);
-    printf("GIFT none\n");
-    printf("PROFIT %d\n", total - cost - gift); //Section 3.1, Step 5 Checkout
+
+    int gift = 0;                 /* total cost of the gifts */
+    int given = 0;                /* how many gifts we gave */
+    int want = total / 1000;           /* 1 per full 1,000 of TOTAL */
+    int k;
+    for (k = 0; k < want; k++){
+        Product *g = choose_gift(s);        /* choose AGAIN every time */
+        if (g == NULL) break;               /* nothing left to give: stop */
+        int unit = take_stock(g, 1);        /* 1 unit, FIFO; returns its cost */
+        printf("GIFT %s @%d\n", g->id, unit);
+        gift += unit;
+        given++;
+    }
+    if (given == 0) printf("GIFT none\n");
+    if (given < want) printf("GIFT_SHORT %d\n", want - given); //Missing gift
+    printf("PROFIT %d\n", total - cost - gift);
 
     /* 5. TOTALS */
     s->revenue   += total;
@@ -214,4 +245,6 @@ void cmd_promo(Store *s, const char *a, int n, const char *b, int p){
     s->promo.p = p;
     printf("OK PROMO\n");
 }
+
+
 

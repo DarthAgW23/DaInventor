@@ -8,6 +8,7 @@ Cart *find_cart(Store *s, const char *cid);       /* NULL if missing or closed *
 void free_all_carts(Store *s);                    /* QUIT (and LOAD later) */
 // Close a cart: unlink it from s->carts, then free its items and the cart.
 void remove_cart(Store *s, Cart *target);         /* close one cart: unlink + free */
+Product *choose_gift(Store *s);                 /* best gift product, or NULL if none */
 
 /* ---- commands ---- */
 //CART <cid>
