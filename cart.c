@@ -157,11 +157,26 @@ void cmd_checkout(Store *s, const char *cid){
     /* 2. PRICE: print the receipt lines, add up TOTAL */
     printf("RECEIPT %s\n", cid);
     int total = 0;
+
+    int qtyA = 0;                         /* 0 if A is not in the cart */
+    if (s->promo.active){
+        CartItem *x;
+        for (x = c->items; x != NULL; x = x->next){
+            if (strcmp(x->pid, s->promo.a) == 0) qtyA = x->quantity;
+        }
+    }
+
     for (it = c->items; it != NULL; it = it->next){
         Product *p = find_product(s, it->pid);
-        int P = 100;                                        /* Step 3: PROMO changes this */
-        int subtotal = (p->price * it->quantity * P + 50) / 100; /* formula from Section 3.1 */
-        printf("  %s x%d @%d = %d\n", it->pid, it->quantity, p->price, subtotal);
+        int P = 100;
+        if (s->promo.active && strcmp(it->pid, s->promo.b) == 0 && qtyA >= s->promo.n){
+            P = s->promo.p;
+        }
+        int subtotal = (p->price * it->quantity * P + 50) / 100;   /* unchanged */
+        if (P != 100)
+            printf("  %s x%d @%d *%d%% = %d\n", it->pid, it->quantity, p->price, P, subtotal);
+        else
+            printf("  %s x%d @%d = %d\n", it->pid, it->quantity, p->price, subtotal);
         total += subtotal;
     }
 
@@ -186,5 +201,17 @@ void cmd_checkout(Store *s, const char *cid){
     s->gift_cost += gift;
 
     remove_cart(s, c);        /* after this line, c is freed: don't use it */
+}
+
+//PROMO <A> <N> <B> <P>
+// Sets the promotion. 
+// A new PROMO simply overwrites the old one.
+void cmd_promo(Store *s, const char *a, int n, const char *b, int p){
+    s->promo.active = 1;
+    strcpy(s->promo.a, a);
+    s->promo.n = n;
+    strcpy(s->promo.b, b);
+    s->promo.p = p;
+    printf("OK PROMO\n");
 }
 

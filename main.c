@@ -19,38 +19,43 @@ int main(void) {
         line[strcspn(line, "\r\n")] = '\0';             // remove \n and \r at the end
         if (sscanf(line, "%31s", cmd) != 1) continue;   // skip an empty line
 
-        if (strcmp(cmd, "QUIT") == 0) {
+        if (strcmp(cmd, "QUIT") == 0) { //QUIT
             printf("BYE\n");
             break;
-        } else if (strcmp(cmd, "IMPORT") == 0) {
+        } else if (strcmp(cmd, "IMPORT") == 0) { //IMPORT
             char file[129];
-            sscanf(line, "%*s %128s", file);   /* %*s skips the word "IMPORT" */
+            sscanf(line, "%*s %128s", file);  //<file> /* %*s skips the word "IMPORT" */
             import_file(&s, file);
-        } else if (strcmp(cmd, "PRICE") == 0) {
+        } else if (strcmp(cmd, "PRICE") == 0) { //PRICE
             char pid[16];
             int price;
-            sscanf(line, "%*s %15s %d", pid, &price);
+            sscanf(line, "%*s %15s %d", pid, &price); //<pid> <price>
             set_price(&s, pid, price); //Set the price
-        } else if (strcmp(cmd, "QUERY") == 0) {
+        } else if (strcmp(cmd, "QUERY") == 0) { //QUERY
             char pid[16];
-            sscanf(line, "%*s %15s", pid);
+            sscanf(line, "%*s %15s", pid); //<pid>
             query_product(&s, pid); //Asking for the product
-        } else if (strcmp(cmd, "REPORT") == 0) {
+        } else if (strcmp(cmd, "REPORT") == 0) { //REPORT
             print_report(&s);
-        } else if (strcmp(cmd, "CART") == 0) {
+        } else if (strcmp(cmd, "CART") == 0) { //CART
             char cid[16];
-            sscanf(line, "%*s %15s", cid);
+            sscanf(line, "%*s %15s", cid); //<cid>
             cmd_cart(&s, cid);
-        } else if (strcmp(cmd, "ADD") == 0) {
+        } else if (strcmp(cmd, "ADD") == 0) { //ADD
             char cid[16], pid[16];
             int qty;
-            sscanf(line, "%*s %15s %15s %d", cid, pid, &qty);
+            sscanf(line, "%*s %15s %15s %d", cid, pid, &qty); //<cid> <pid> <qty>
             cmd_add(&s, cid, pid, qty);
-        } else if (strcmp(cmd, "CHECKOUT") == 0) {
+        } else if (strcmp(cmd, "CHECKOUT") == 0) { //CHECKOUT
             char cid[16];
-            sscanf(line, "%*s %15s", cid);
+            sscanf(line, "%*s %15s", cid); //<cid>
             cmd_checkout(&s, cid);
-        } 
+        } else if (strcmp(cmd, "PROMO") == 0) { //PROMO
+            char a[16], b[16];
+            int n, p;
+            sscanf(line, "%*s %15s %d %15s %d", a, &n, b, &p); //<A> <N> <B> <P>
+            cmd_promo(&s, a, n, b, p);
+        }
         
     }
     

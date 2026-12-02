@@ -19,5 +19,9 @@ void cmd_add(Store *s, const char *cid, const char *pid, int qty);
 //CHECKOUT <cid>
 //Check -> price -> FIFO -> gifts -> totals; always closes the cart.
 void cmd_checkout(Store *s, const char *cid);     /* Step 2b */
-
+//PROMO <A> <N> <B> <P>
+//Sets the promotion: 
+//* when the quantity of A is at least N, B is sold at P% of its price. 
+//A new promotion replaces the old one. 
+void cmd_promo(Store *s, const char *a, int n, const char *b, int p);
 #endif
