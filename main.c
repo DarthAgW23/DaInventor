@@ -7,6 +7,7 @@
 #include <string.h>
 #include "store.h"
 #include "cart.h"
+#include "storage.h"
 
 int main(void) {
     Store s;              // the whole shop
@@ -55,6 +56,10 @@ int main(void) {
             int n, p;
             sscanf(line, "%*s %15s %d %15s %d", a, &n, b, &p); //<A> <N> <B> <P>
             cmd_promo(&s, a, n, b, p);
+        } else if (strcmp(cmd, "SAVE") == 0){ //SAVE
+            char fp[129];
+            sscanf(line, "%*s %15s", fp);
+            cmd_save(&s, fp);
         }
         
     }
