@@ -58,8 +58,12 @@ int main(void) {
             cmd_promo(&s, a, n, b, p);
         } else if (strcmp(cmd, "SAVE") == 0){ //SAVE
             char fp[129];
-            sscanf(line, "%*s %15s", fp);
+            sscanf(line, "%*s %128s", fp); //<file>
             cmd_save(&s, fp);
+        } else if (strcmp(cmd, "LOAD") == 0){ //LOAD
+            char fp[129];
+            sscanf(line, "%*s %128s", fp); //<file>
+            cmd_load(&s, fp);
         }
         
     }
